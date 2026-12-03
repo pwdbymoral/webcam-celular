@@ -175,6 +175,8 @@ def ligar(msg):
     limite = time.time() + 90
     while time.time() < limite:
         if http("/status.json?show_avail=0"):
+            # Com "Allow streaming in background" a câmera segue com a tela apagada e gasta menos bateria.
+            adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
             return
         if not acordar():
             msg("Celular bloqueado: desbloqueie com seu PIN. Aguardando…")

@@ -30,9 +30,12 @@ e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
 
 ## O que o botão Ligar faz no celular
 
-- Mantém a tela acesa enquanto o cabo está ligado (`stay_on_while_plugged_in`). Sem isso a tela
-  apaga, o celular bloqueia e a câmera do app para. **Desligar** restaura o valor original
+- Mantém a tela acesa enquanto o cabo está ligado (`stay_on_while_plugged_in`), só para o celular
+  não bloquear durante a abertura do app. **Desligar** restaura o valor original
   (guardado em `~/.cache/webcam-celular/stay_on`).
+- Quando o servidor sobe, **apaga a tela** do celular. Com "Allow streaming in background" ligado
+  no IP Webcam (uma vez, com a permissão "Sobrepor a outros apps"), a câmera continua com a tela
+  apagada e bloqueada e gasta bem menos bateria (medido: de -233 mA para -25 mA líquidos).
 - Fecha e reabre o IP Webcam, para não depender de um estado antigo.
 - Só toca na tela quando o IP Webcam está na frente.
 
@@ -44,7 +47,7 @@ e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
 | "Aceite o aviso…" | Aceite "Permitir depuração USB" na tela do celular. |
 | "Celular bloqueado: desbloqueie…" | Digite o PIN; o programa continua sozinho. |
 | Servidor "Parado" com o app aberto | Clique em Ligar de novo (ele reinicia o app). |
-| Imagem preta ou congelada no OBS | Atualize a página da fonte de navegador. |
+| Imagem preta ou congelada no OBS | Propriedades da fonte > "Atualizar o cache da página atual". Se continuar preta, troque a URL por `http://127.0.0.1:8080/video?x=1` (mude o número a cada vez): isso força uma conexão nova. |
 | Imagem girada | Deite o celular ou gire a fonte no OBS. |
 
 ## No terminal (opcional)
@@ -58,6 +61,7 @@ python3 webcam_celular.py --teste   # autoteste dos leitores
 
 ## Limites conhecidos
 
+- Sem o modo de segundo plano ligado no app, a câmera congela com a tela apagada.
 - A versão grátis do IP Webcam mostra um anúncio a cada início de servidor. O programa o fecha
   pelo botão "Close"; se o app mudar esses textos, o passo falha e o programa avisa depois de 90 s.
 - Os textos buscados são em inglês ("Start server", "OK", "Close"); com o app em outro idioma não funciona.
