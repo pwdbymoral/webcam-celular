@@ -6,8 +6,10 @@ servidor e vídeo.
 
 ## Instalar (uma vez)
 
+Dentro da pasta do projeto (o comando grava o caminho certo no atalho):
+
 ```bash
-cp ~/Developer/webcam-celular/local.moralzin.WebcamCelular.desktop ~/.local/share/applications/
+sed "s|@DIR@|$PWD|" local.moralzin.WebcamCelular.desktop > ~/.local/share/applications/local.moralzin.WebcamCelular.desktop
 ```
 
 Depois abra **Webcam do celular** pelo menu de aplicativos. Requisitos: `adb`, Python 3 com
@@ -46,10 +48,10 @@ e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
 ## No terminal (opcional)
 
 ```bash
-python3 ~/Developer/webcam-celular/webcam_celular.py status    # estado em JSON
-python3 ~/Developer/webcam-celular/webcam_celular.py ligar
-python3 ~/Developer/webcam-celular/webcam_celular.py desligar
-python3 ~/Developer/webcam-celular/webcam_celular.py --teste   # autoteste dos leitores
+python3 webcam_celular.py status    # estado em JSON
+python3 webcam_celular.py ligar
+python3 webcam_celular.py desligar
+python3 webcam_celular.py --teste   # autoteste dos leitores
 ```
 
 ## Limites conhecidos
