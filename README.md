@@ -26,7 +26,9 @@ e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
    e atualize a página.
 4. Para usar a **câmera frontal**, ligue a chave "Câmera frontal" da janela (só com o servidor no ar). A chave
    mostra sempre a câmera que o celular está usando. Ao reiniciar o servidor, volta para a traseira.
-5. Ao terminar, clique em **Desligar câmera**.
+5. Para aproximar a imagem, use o controle **Zoom** (1x a 5x). O app só aceita passos de 9 (100, 109, 118…), então o
+   programa arredonda para o valor mais próximo. Volta a 1x ao reiniciar o servidor.
+6. Ao terminar, clique em **Desligar câmera**.
 
 ## O que o botão Ligar faz no celular
 

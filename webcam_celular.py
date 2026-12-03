@@ -98,6 +98,7 @@ def estado():
             e["conexoes"] = s.get("video_connections", 0)
             e["qualidade"] = s.get("curvals", {}).get("quality", "?")
             e["frontal"] = s.get("curvals", {}).get("ffc") == "on"
+            e["zoom"] = int(s.get("curvals", {}).get("zoom", 100)) / 100
         except ValueError:
             pass
     if e["servidor"]:
@@ -205,6 +206,16 @@ def camera_frontal(sim):
     return http(f"/settings/ffc?set={'on' if sim else 'off'}", timeout=6) is not None
 
 
+def valor_zoom(x):
+    """O app só aceita 100, 109, 118… (passos de 9): leva o zoom ao valor aceito mais próximo."""
+    return 100 + 9 * round((x * 100 - 100) / 9)
+
+
+def zoom(x):
+    """Zoom da câmera com o servidor no ar. Devolve False se o app não respondeu."""
+    return http(f"/settings/zoom?set={valor_zoom(x)}", timeout=6) is not None
+
+
 def desligar(msg):
     msg("Parando o servidor…")
     adb("shell", "am", "force-stop", APP)
@@ -244,6 +255,16 @@ def janela():
             self.frontal = Adw.SwitchRow(title="Câmera frontal", subtitle="Desligado: câmera traseira", sensitive=False)
             self.frontal.connect("notify::active", self.trocar_camera)
             g_cam.add(self.frontal)
+            self.zoom = Adw.ActionRow(title="Zoom", subtitle="1x a 5x. Volta a 1x ao reiniciar o servidor", sensitive=False)
+            self.escala = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 5, 0.1)
+            self.escala.set_size_request(220, -1)
+            self.escala.set_valign(Gtk.Align.CENTER)
+            self.escala.set_draw_value(True)
+            self.escala.set_format_value_func(lambda _s, v: f"{v:.1f}x")
+            self.escala.connect("value-changed", self.trocar_zoom)
+            self.zoom.add_suffix(self.escala)
+            g_cam.add(self.zoom)
+            self.zoom_pendente, self.zoom_ate = None, 0
             pagina.add(g_cam)
             g_acao = Adw.PreferencesGroup()
             self.botao = Gtk.Button(label="Verificando…", sensitive=False)
@@ -291,6 +312,12 @@ def janela():
                 self.sincronizando = True  # muda a chave sem disparar a troca
                 self.frontal.set_active(e.get("frontal", False))
                 self.sincronizando = False
+            self.zoom.set_sensitive(self.no_ar and not self.ocupado)
+            # logo depois de mexer no controle o celular ainda devolve o valor antigo: não sobrescreve
+            if self.zoom_pendente is None and time.time() > self.zoom_ate and abs(e.get("zoom", 1) - self.escala.get_value()) > 0.05:
+                self.sincronizando = True
+                self.escala.set_value(e.get("zoom", 1))
+                self.sincronizando = False
             if not self.ocupado:
                 self.botao.set_label("Desligar câmera" if self.no_ar else "Ligar câmera")
                 for c, a in (("destructive-action", self.no_ar), ("suggested-action", not self.no_ar)):
@@ -308,6 +335,21 @@ def janela():
                 GLib.idle_add(self.aviso.set_label, "" if ok else "O app não respondeu à troca de câmera.")
                 GLib.idle_add(self.atualizar)
             threading.Thread(target=trabalho, daemon=True).start()
+
+        def trocar_zoom(self, escala):
+            if self.sincronizando:
+                return
+            if self.zoom_pendente is not None:
+                GLib.source_remove(self.zoom_pendente)
+            # espera o usuário parar de arrastar antes de falar com o celular
+            self.zoom_pendente = GLib.timeout_add(250, self.enviar_zoom, escala.get_value())
+
+        def enviar_zoom(self, x):
+            self.zoom_pendente = None
+            self.zoom_ate = time.time() + 4
+            threading.Thread(target=lambda: GLib.idle_add(
+                self.aviso.set_label, "" if zoom(x) else "O app não respondeu ao zoom."), daemon=True).start()
+            return False
 
         def clicar(self, _):
             ligando = not self.no_ar
@@ -344,6 +386,7 @@ def teste():
     assert ler_bateria("  AC powered: false\n  USB powered: false\n  level: 80\n") == "80%"
     assert ler_tela("isKeyguardShowing=true\nmWakefulness=Awake") == "bloqueada"
     assert ler_tela("mWakefulness=Asleep") == "apagada" and ler_tela("mWakefulness=Awake isKeyguardShowing=false") == "acesa"
+    assert valor_zoom(1) == 100 and valor_zoom(2) == 199 and valor_zoom(5) == 496
     sof = b"\xff\xd8\xff\xe0\x00\x04ab\xff\xc0\x00\x11\x08\x04\x38\x07\x80" + b"\x00" * 10
     assert jpeg_tamanho(sof) == (1920, 1080)
     assert jpeg_tamanho(b"nao e jpeg") is None
