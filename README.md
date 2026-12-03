@@ -2,7 +2,7 @@
 
 Janela para ligar e desligar a câmera do celular Android (app **IP Webcam**) pelo cabo USB e
 usá-la no OBS, sem Wi-Fi e sem digitar comandos. Mostra também o estado: celular, bateria, túnel,
-servidor e vídeo.
+servidor e vídeo, e troca entre a câmera traseira e a frontal.
 
 ## Instalar (uma vez)
 
@@ -24,7 +24,9 @@ e "Audio mode: Disabled", e Depuração USB ligada e autorizada.
 3. No OBS, use a fonte **IP Webcam (Navegador)** (cena `Teste IP Webcam`) com a URL
    `http://127.0.0.1:8080/video`. Se a imagem estiver preta, clique com o botão direito na fonte
    e atualize a página.
-4. Ao terminar, clique em **Desligar câmera**.
+4. Para usar a **câmera frontal**, ligue a chave "Câmera frontal" da janela (só com o servidor no ar). A chave
+   mostra sempre a câmera que o celular está usando. Ao reiniciar o servidor, volta para a traseira.
+5. Ao terminar, clique em **Desligar câmera**.
 
 ## O que o botão Ligar faz no celular
 

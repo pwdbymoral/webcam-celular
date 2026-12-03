@@ -97,6 +97,7 @@ def estado():
             e["servidor"] = True
             e["conexoes"] = s.get("video_connections", 0)
             e["qualidade"] = s.get("curvals", {}).get("quality", "?")
+            e["frontal"] = s.get("curvals", {}).get("ffc") == "on"
         except ValueError:
             pass
     if e["servidor"]:
@@ -195,6 +196,13 @@ def ligar(msg):
     raise Erro("Não consegui iniciar o servidor. Olhe a tela do celular.")
 
 
+def camera_frontal(sim):
+    """Troca a câmera com o servidor no ar. Devolve False se o app não respondeu."""
+    global _resolucao
+    _resolucao = None
+    return http(f"/settings/ffc?set={'on' if sim else 'off'}", timeout=6) is not None
+
+
 def desligar(msg):
     msg("Parando o servidor…")
     adb("shell", "am", "force-stop", APP)
@@ -213,7 +221,7 @@ def janela():
     class Janela(Adw.ApplicationWindow):
         def __init__(self, app):
             super().__init__(application=app, title="Webcam do celular", default_width=460, default_height=640)
-            self.ocupado = self.lendo = self.no_ar = False
+            self.ocupado = self.lendo = self.no_ar = self.sincronizando = False
             pagina = Adw.PreferencesPage()
             grupo = Adw.PreferencesGroup(title="Estado")
             self.linhas = {}
@@ -230,6 +238,11 @@ def janela():
             url.add_suffix(copiar)
             g_url.add(url)
             pagina.add(g_url)
+            g_cam = Adw.PreferencesGroup()
+            self.frontal = Adw.SwitchRow(title="Câmera frontal", subtitle="Desligado: câmera traseira", sensitive=False)
+            self.frontal.connect("notify::active", self.trocar_camera)
+            g_cam.add(self.frontal)
+            pagina.add(g_cam)
             g_acao = Adw.PreferencesGroup()
             self.botao = Gtk.Button(label="Verificando…", sensitive=False)
             self.botao.add_css_class("pill")
@@ -270,11 +283,29 @@ def janela():
             else:
                 l["video"].set_subtitle("—")
             self.no_ar = e["servidor"]
+            self.frontal.set_sensitive(self.no_ar and not self.ocupado)
+            self.frontal.set_subtitle("Ligado: câmera frontal" if e.get("frontal") else "Desligado: câmera traseira")
+            if e.get("frontal", False) != self.frontal.get_active():
+                self.sincronizando = True  # muda a chave sem disparar a troca
+                self.frontal.set_active(e.get("frontal", False))
+                self.sincronizando = False
             if not self.ocupado:
                 self.botao.set_label("Desligar câmera" if self.no_ar else "Ligar câmera")
                 for c, a in (("destructive-action", self.no_ar), ("suggested-action", not self.no_ar)):
                     (self.botao.add_css_class if a else self.botao.remove_css_class)(c)
                 self.botao.set_sensitive(self.no_ar or e["aparelho"] == "device")
+
+        def trocar_camera(self, chave, _):
+            if self.sincronizando:
+                return
+            sim = chave.get_active()
+            chave.set_sensitive(False)
+
+            def trabalho():
+                ok = camera_frontal(sim)
+                GLib.idle_add(self.aviso.set_label, "" if ok else "O app não respondeu à troca de câmera.")
+                GLib.idle_add(self.atualizar)
+            threading.Thread(target=trabalho, daemon=True).start()
 
         def clicar(self, _):
             ligando = not self.no_ar
