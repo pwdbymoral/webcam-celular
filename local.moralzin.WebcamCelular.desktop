@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Webcam do celular
+Comment=Liga e desliga o IP Webcam do celular pelo cabo USB, para usar no OBS
+Exec=/usr/bin/python3 /home/moralzin/Developer/webcam-celular/webcam_celular.py
+Icon=camera-web
+Terminal=false
+Categories=AudioVideo;Video;
+StartupNotify=true
